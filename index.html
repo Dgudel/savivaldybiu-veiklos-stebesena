@@ -7,11 +7,63 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<link rel="stylesheet" href="statika/stilius.css?v=37bf7238">
+<link rel="stylesheet" href="statika/stilius.css?v=b6a0545b">
+<!-- Lankomumo statistika be slapukų (GoatCounter) – asmens duomenys nerenkami -->
+<script data-goatcounter="https://dgudel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- Google Analytics: įkeliama tik lankytojui sutikus (sutikimas saugomas naršyklėje) -->
+<script>
+(function () {
+  var ID = "G-QV9JF9VGPX", GRUPE = "Savivaldybių švieslentė", RAKTAS = "ga_sutikimas";
+  var en = (document.documentElement.lang || "").slice(0, 2) === "en";
+  function gauk() { try { return localStorage.getItem(RAKTAS); } catch (e) { return null; } }
+  function irasyk(v) { try { localStorage.setItem(RAKTAS, v); } catch (e) {} }
+  function ijunk() {
+    if (window.__gaIjungta) return; window.__gaIjungta = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag("js", new Date());
+    gtag("config", ID, { content_group: GRUPE, allow_google_signals: false, allow_ad_personalization_signals: false });
+    var s = document.createElement("script"); s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + ID; document.head.appendChild(s);
+  }
+  function juosta() {
+    if (document.getElementById("ga-juosta")) return;
+    var d = document.createElement("div"); d.id = "ga-juosta"; d.setAttribute("role", "dialog");
+    d.setAttribute("aria-label", en ? "Analytics consent" : "Sutikimas dėl statistikos");
+    d.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;max-width:640px;margin:0 auto;" +
+      "background:#fff;color:#0b0b0b;border:1px solid #d9d8d4;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.15);" +
+      "padding:14px 16px;font:14px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;";
+    d.innerHTML = (en
+      ? "We would like to use Google Analytics (cookies) to understand how this dashboard is used. Statistics are collected only with your consent."
+      : "Norėtume naudoti „Google Analytics“ (slapukus), kad sužinotume, kaip naudojama švieslentė. Statistika renkama tik jums sutikus.") +
+      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button type="button" data-v="taip" style="padding:7px 14px;border-radius:6px;border:0;background:#2a78d6;color:#fff;cursor:pointer;font:inherit">' +
+      (en ? "Accept" : "Sutinku") + '</button>' +
+      '<button type="button" data-v="ne" style="padding:7px 14px;border-radius:6px;border:1px solid #bdbcb7;background:#fff;color:#0b0b0b;cursor:pointer;font:inherit">' +
+      (en ? "Decline" : "Nesutinku") + '</button></div>';
+    d.addEventListener("click", function (e) {
+      var v = e.target.getAttribute && e.target.getAttribute("data-v"); if (!v) return;
+      irasyk(v); d.remove(); if (v === "taip") ijunk();
+    });
+    document.body.appendChild(d);
+  }
+  function nuoroda() {   // „Statistikos nustatymai“ apačioje – galima pakeisti sprendimą
+    var f = document.querySelector("footer"); if (!f || document.getElementById("ga-nustatymai")) return;
+    var p = document.createElement("p"); p.style.cssText = "max-width:1200px;margin:8px auto 0;padding:0 16px;font-size:13px";
+    var a = document.createElement("a"); a.id = "ga-nustatymai"; a.href = "#";
+    a.textContent = en ? "Analytics settings" : "Statistikos (slapukų) nustatymai";
+    a.addEventListener("click", function (e) { e.preventDefault(); juosta(); });
+    p.appendChild(a); f.appendChild(p);
+  }
+  if (gauk() === "taip") ijunk();
+  document.addEventListener("DOMContentLoaded", function () { nuoroda(); if (!gauk()) juosta(); });
+})();
+</script>
 </head>
 <body>
 <header class="virsus">
   <div class="plotis">
+    <a class="virsus-mru" href="https://www.mruni.eu/"><img src="statika/mru-zenklas.png" alt="Mykolo Romerio universitetas" height="30"></a>
     <a class="logo" href="index.html">Savivaldybių veiklos stebėsena</a>
     <nav class="meniu" aria-label="Pagrindinis meniu">
       <a class="meniu-nuoroda meniu-plati" href="index.html" data-psl="suvestine" aria-current="page">Suvestinė</a>
@@ -53,7 +105,7 @@
 <footer class="apacia">
   <div class="plotis apacia-tinklelis">
     <div class="apacia-kurejas">
-      <a href="https://www.mruni.eu/" class="apacia-logo"><img src="statika/mru-logo.png" alt="Mykolo Romerio universitetas" height="48"></a>
+      <a href="https://www.mruni.eu/" class="apacia-logo"><img src="statika/mru-logo.png" alt="Mykolo Romerio universitetas" height="64"></a>
       <p class="apacia-pav">Švieslentės kūrėjas – <b>Mykolo Romerio universitetas</b></p>
       <address class="apacia-kontaktai">
         Ateities g. 20, LT-08303 Vilnius<br>
@@ -65,7 +117,7 @@
     </div>
     <div>
       <p>Duomenų šaltiniai: Valstybės duomenų agentūra (Lietuvos duomenų portalas), Nacionalinė švietimo agentūra (VBE ir PUPP rezultatai savivaldybėse), savivaldybių ribų erdviniai duomenys.
-         VDA duomenys tikrinami kasdien; puslapis atnaujintas 2026-11-17.
+         VDA duomenys tikrinami kasdien; puslapis atnaujintas 2026-11-29.
          <a href="metodika.html">Vertinimo metodika</a>.
          Taip pat žr. <a href="https://dgudel.github.io/vyriausybes-veiklos-stebesena/">Vyriausybės veiklos stebėsenos švieslentę</a>.</p>
       <p class="apacia-di"><span class="di-zyma" aria-hidden="true">DI</span>
