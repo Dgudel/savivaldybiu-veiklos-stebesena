@@ -9,8 +9,11 @@ ankstesnis failas ir išvedamas įspėjimas – svetainė vis tiek sugeneruojama
 
 Lentelių pavadinimai – duomenų portale (data.gov.lt): rinkinio puslapis → Eksportuoti → API endpoint.
 """
+import io
+import json
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -68,38 +71,57 @@ LENTELES = {
 _KESAS: dict = {}
 
 
+def _post(url: str, **kuno) -> requests.Response:
+    """POST su pakartojimais – laikini tinklo / serverio sutrikimai."""
+    for bandymas in range(4):
+        try:
+            r = requests.post(url, json=kuno, timeout=600)
+            r.raise_for_status()
+            return r
+        except requests.RequestException:
+            if bandymas == 3:
+                raise
+            time.sleep(10 * (bandymas + 1))
+
+
+def _eksportas(lentele: str) -> pd.DataFrame:
+    """Visa lentelė viena /export užklausa. Mažos lentelės grąžinamos kaip NDJSON (application/x-ndjson),
+    didelės – kaip ZIP archyvas su keliomis NDJSON dalimis (*.part-00001.ndjson, ...)."""
+    r = _post(f"{API}/{lentele}/export")
+    if r.content[:2] == b"PK":                               # ZIP archyvas
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            dalys = [z.read(v) for v in sorted(z.namelist()) if v.endswith(".ndjson")]
+    else:
+        dalys = [r.content]
+    eil = [json.loads(e) for d in dalys for e in d.decode("utf-8").splitlines() if e.strip()]
+    return pd.DataFrame(eil)
+
+
+def _uzklausa(lentele: str) -> pd.DataFrame:
+    """Atsarginis būdas: /query puslapiais, surikiuota pagal row_id (be rikiavimo puslapiai gali persidengti)."""
+    url = f"{API}/{lentele}/query"
+    n = _post(url, limit=1, offset=0).json()["total"]
+    dydis = min(n, 100_000)
+    eil = []
+    for p in range(1, -(-n // dydis) + 1):
+        eil += _post(url, limit=dydis, offset=(p - 1) * dydis, page=p, sort="row_id").json()["data"]
+    return pd.DataFrame(eil)
+
+
 def atsisiusk(lentele: str) -> pd.DataFrame:
-    """Visa lentelė. API grąžina ne daugiau kaip 100 000 eilučių per užklausą, o eilučių tvarka tarp užklausų
-    nėra pastovi, todėl didelės lentelės puslapiai siunčiami pakartotinai, kol surenkamos visos eilutės (pagal row_id)."""
+    """Visa lentelė iš duomenų portalo: pirmiausia /export (viena užklausa visai lentelei), o jei nepavyksta –
+    /query su rikiavimu pagal row_id. Abiem atvejais patikrinama, ar eilutės nesikartoja."""
     if lentele in _KESAS:                                    # ta pati lentelė su skirtingais filtrais siunčiama vieną kartą
         return _KESAS[lentele]
-    url = f"{API}/{lentele}/query"
-
-    def q(**k):
-        for bandymas in range(4):                            # laikini tinklo / serverio sutrikimai – kartojama
-            try:
-                r = requests.post(url, json=k, timeout=300)
-                r.raise_for_status()
-                return r.json()
-            except (requests.RequestException, ValueError):
-                if bandymas == 3:
-                    raise
-                time.sleep(10 * (bandymas + 1))
-
-    n = q(limit=1, offset=0)["total"]
-    dydis = min(n, 100_000)
-    eil: dict = {}
-    for bandymas in range(30):
-        for p in range(1, -(-n // dydis) + 1):
-            for e in q(limit=dydis, offset=(p - 1) * dydis, page=p)["data"]:
-                eil[e["row_id"]] = e
-            if len(eil) == n:
-                break
-        if len(eil) == n:
-            break
-    d = pd.DataFrame(list(eil.values()))
-    if len(d) != n:
-        raise RuntimeError(f"{lentele}: gauta {len(d)} iš {n}")
+    try:
+        d = _eksportas(lentele)
+    except Exception as e:                                   # noqa: BLE001
+        print(f"  ⚠ {lentele}: /export nepavyko ({e}) – naudojamas /query")
+        d = _uzklausa(lentele)
+    if d.empty:
+        raise RuntimeError(f"{lentele}: gauta tuščia lentelė")
+    if "row_id" in d and d.row_id.duplicated().any():
+        raise RuntimeError(f"{lentele}: pasikartojančios eilutės ({d.row_id.duplicated().sum()})")
     _KESAS[lentele] = d
     return d
 
